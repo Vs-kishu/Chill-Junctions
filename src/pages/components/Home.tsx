@@ -2,7 +2,7 @@ import {
   useFetchUsers,
   useGetRecentPosts,
 } from '@/lib/react-query/queriesAndMutations';
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import Loader from '../childComponents/Loader';
 import PostCard from '../childComponents/PostCard';
 import UserCard from '../childComponents/UserCard';

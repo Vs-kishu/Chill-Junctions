@@ -16,10 +16,8 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useUserContext } from '@/context/AuthContext';
-import {
-  useCreateUserAccount,
-  useSignInAccount,
-} from '@/lib/react-query/queriesAndMutations';
+import { errorMessage } from '@/lib/api';
+import { useCreateUserAccount } from '@/lib/react-query/queriesAndMutations';
 import * as z from 'zod';
 
 const SignUp = () => {
@@ -28,8 +26,6 @@ const SignUp = () => {
   const { checkAuthUser, isLoading } = useUserContext();
   const { mutateAsync: createUser, isPending: isCreating } =
     useCreateUserAccount();
-  const { mutateAsync: signInUser, isPending: isSigningIn } =
-    useSignInAccount();
 
   const form = useForm<z.infer<typeof SignupValidation>>({
     resolver: zodResolver(SignupValidation),
@@ -42,22 +38,16 @@ const SignUp = () => {
   });
 
   async function onSubmit(values: z.infer<typeof SignupValidation>) {
-    const user = await createUser(values);
-    if (!user) {
+    // Signing up also starts the session, so there is no separate log-in step.
+    try {
+      await createUser(values);
+    } catch (error) {
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: 'There was a problem with your request.',
+        title: 'Sign up failed',
+        description: errorMessage(error),
       });
       return;
-    }
-
-    const session = await signInUser({
-      email: values.email,
-      password: values.password,
-    });
-    if (!session) {
-      return toast({ title: 'Uh oh! Something went wrong.' });
     }
 
     const isLoggedIn = await checkAuthUser();
@@ -65,7 +55,7 @@ const SignUp = () => {
       form.reset();
       navigate('/');
     } else {
-      toast({ title: 'signup failed Please try again' });
+      toast({ title: 'Sign up failed. Please try again.' });
     }
   }
 
@@ -144,10 +134,10 @@ const SignUp = () => {
 
           <Button
             type="submit"
-            disabled={isCreating || isSigningIn || isLoading}
+            disabled={isCreating || isLoading}
             className="shad-button_primary"
           >
-            {isCreating || isSigningIn || isLoading ? (
+            {isCreating || isLoading ? (
               <div className="flex-center gap-2">Loading...</div>
             ) : (
               'Sign Up'

@@ -24,3 +24,7 @@ dist-ssr
 *.sw?
 
 .env
+
+# server
+server/uploads
+server/.pgdata

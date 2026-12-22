@@ -16,7 +16,11 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useUserContext } from '@/context/AuthContext';
-import { useSignInAccount } from '@/lib/react-query/queriesAndMutations';
+import { errorMessage } from '@/lib/api';
+import {
+  useGuestSignIn,
+  useSignInAccount,
+} from '@/lib/react-query/queriesAndMutations';
 import Loader from '@/pages/childComponents/Loader';
 import { useState } from 'react';
 import * as z from 'zod';
@@ -27,8 +31,11 @@ const SignIn = () => {
   const [isGuestLogin, setIsGuestLogin] = useState(false);
   const { checkAuthUser, isLoading } = useUserContext();
 
-  const { mutateAsync: signInUser, isPending: isSigningIn } =
+  const { mutateAsync: signInUser, isPending: isSigningInUser } =
     useSignInAccount();
+  const { mutateAsync: signInGuest, isPending: isSigningInGuest } =
+    useGuestSignIn();
+  const isSigningIn = isSigningInUser || isSigningInGuest;
 
   const form = useForm<z.infer<typeof SigninValidation>>({
     resolver: zodResolver(SigninValidation),
@@ -38,43 +45,33 @@ const SignIn = () => {
     },
   });
 
-  async function onSubmit(values: z.infer<typeof SigninValidation>) {
-    const session = await signInUser({
-      email: values.email,
-      password: values.password,
-    });
-    if (!session) {
-      return toast({ title: 'Uh oh! Something went wrong.' });
-    }
-
+  // Runs after the server has started a session: load the user, then enter the app.
+  async function enterApp() {
     const isLoggedIn = await checkAuthUser();
     if (isLoggedIn) {
       form.reset();
       navigate('/');
     } else {
-      toast({ title: 'signup failed Please try again' });
+      toast({ title: 'Log in failed. Please try again.' });
     }
   }
 
+  async function onSubmit(values: z.infer<typeof SigninValidation>) {
+    try {
+      await signInUser({ email: values.email, password: values.password });
+    } catch (error) {
+      return toast({ variant: 'destructive', title: errorMessage(error) });
+    }
+    await enterApp();
+  }
+
   async function handleGuestLogin() {
-    form.setValue('email', 'guest@gmail.com');
-    form.setValue('password', 'guest8896');
-
-    const session = await signInUser({
-      email: 'guest@gmail.com',
-      password: 'guest8896',
-    });
-    if (!session) {
-      return toast({ title: 'Uh oh! Something went wrong.' });
+    try {
+      await signInGuest();
+    } catch (error) {
+      return toast({ variant: 'destructive', title: errorMessage(error) });
     }
-
-    const isLoggedIn = await checkAuthUser();
-    if (isLoggedIn) {
-      form.reset();
-      navigate('/');
-    } else {
-      toast({ title: 'signup failed Please try again' });
-    }
+    await enterApp();
   }
 
   return (

@@ -1,3 +1,23 @@
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace Models {
+  /**
+   * A record from the API. The backend keeps the document shape the pages were
+   * written against: `$id`, `$createdAt` and nested relations (`user`, `likes`, ...).
+   */
+  export type Document = {
+    $id: string;
+    $createdAt: string;
+    $updatedAt: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    [key: string]: any;
+  };
+
+  export type DocumentList = {
+    total: number;
+    documents: Document[];
+  };
+}
+
 export type INavLink = {
   imgURL: JSX.Element;
   route: string;
@@ -8,13 +28,10 @@ export type IUpdateUser = {
   userId: string;
   name: string;
   bio: string;
-  imageId: string;
-  imageUrl: URL;
   file: File[];
 };
 
 export type INewPost = {
-  userId: string;
   caption: string;
   file: File[];
   location?: string;
@@ -24,8 +41,6 @@ export type INewPost = {
 export type IUpdatePost = {
   postId: string;
   caption: string;
-  imageId: string;
-  imageUrl: URL;
   file: File[];
   location?: string;
   tags?: string;

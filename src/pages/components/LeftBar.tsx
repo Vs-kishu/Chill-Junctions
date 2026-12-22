@@ -9,7 +9,7 @@ import Loader from '../childComponents/Loader';
 
 const LeftBar = () => {
   const { pathname } = useLocation();
-  const { user } = useUserContext();
+  const { user, clearAuthUser } = useUserContext();
   const navigate = useNavigate();
   const {
     mutate: signOutAccount,
@@ -19,6 +19,7 @@ const LeftBar = () => {
 
   useEffect(() => {
     if (isSuccess) {
+      clearAuthUser();
       navigate('/sign-in');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +74,7 @@ const LeftBar = () => {
           <Loader w={20} h={20} />
         ) : (
           <BiLogOutCircle
-            onClick={signOutAccount}
+            onClick={() => signOutAccount()}
             className="text-3xl flex-shrink-0 cursor-pointer hover:scale-110 rounded-full "
           />
         )}

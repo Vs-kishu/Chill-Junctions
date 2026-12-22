@@ -16,7 +16,7 @@ import ServerErrorPage from './ServerErrorPage';
 const Explore = () => {
   const { ref, inView } = useInView();
 
-  const { data: posts, fetchNextPage, hasNextPage } = useGetPosts();
+  const { data: posts, fetchNextPage, hasNextPage, isError } = useGetPosts();
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedValue = useDebounce(searchTerm, 600);
   const { data: searchedPosts, isLoading: isSearching } =
@@ -28,6 +28,9 @@ const Explore = () => {
     }
   }, [inView, searchTerm, fetchNextPage]);
 
+  if (isError) {
+    return <ServerErrorPage />;
+  }
   if (!posts) {
     return <Loader w={50} h={50} />;
   }
@@ -36,9 +39,6 @@ const Explore = () => {
   const shouldShowPost =
     !shouldShowSearchedPosts &&
     posts.pages.every((item) => item?.documents.length === 0);
-  if (!posts?.pages[0]) {
-    return <ServerErrorPage />;
-  }
   return (
     <div className="explore-container">
       <div className="explore-inner_container">

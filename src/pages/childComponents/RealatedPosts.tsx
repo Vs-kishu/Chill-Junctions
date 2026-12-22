@@ -1,5 +1,5 @@
 import { useGetUserPosts } from '@/lib/react-query/queriesAndMutations';
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import GridPosts from './GridPosts';
 import Loader from './Loader';
 
@@ -15,7 +15,6 @@ const RealatedPosts = ({ userId, post }: userProps) => {
   const filteredRelatedPosts = userPosts?.documents.filter(
     (item: Models.Document) => item.$id !== post.$id
   );
-  console.log(filteredRelatedPosts);
   return (
     <>
       {filteredRelatedPosts.length == 0 ? (

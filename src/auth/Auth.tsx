@@ -1,6 +1,7 @@
+import { useUserContext } from '@/context/AuthContext';
 import { Navigate, Outlet } from 'react-router-dom';
 const Auth = () => {
-  const isAuthenticated = false;
+  const { isAuthenticated } = useUserContext();
 
   return (
     <>

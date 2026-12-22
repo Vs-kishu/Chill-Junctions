@@ -1,12 +1,12 @@
-import { INewUser, IUpdatePost, IUpdateUser } from '@/types';
+import { INewPost, INewUser, IUpdatePost, IUpdateUser, Models } from '@/types';
 import {
+  QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 import {
-  UnSavePost,
   createPost,
   deletePost,
   editPost,
@@ -16,16 +16,39 @@ import {
   getInfinitePost,
   getPostById,
   getRecentPosts,
+  getSavedPosts,
   getSearchPost,
   getUserById,
+  guestSignIn,
   likePost,
   savePost,
   signOut,
+  unSavePost,
   updateUser,
   userSignIn,
   userSignUp,
-} from '../appWrite/api';
+} from '../api';
 import { QUERY_KEYS } from './queryKeys';
+
+/** Every cached list or view that shows posts. Refetched whenever a post changes. */
+function invalidatePosts(queryClient: QueryClient) {
+  for (const key of [
+    QUERY_KEYS.GET_RECENT_POSTS,
+    QUERY_KEYS.GET_INFINITE_POST,
+    QUERY_KEYS.GET_POST_BY_ID,
+    QUERY_KEYS.GET_USER_POSTS,
+    QUERY_KEYS.GET_USER_BY_ID,
+    QUERY_KEYS.GET_SAVED_POSTS,
+    QUERY_KEYS.SEARCH_POSTS,
+    QUERY_KEYS.GET_CURRENT_USER,
+  ]) {
+    queryClient.invalidateQueries({ queryKey: [key] });
+  }
+}
+
+// ============================================================
+// AUTH
+// ============================================================
 
 export const useCreateUserAccount = () => {
   return useMutation({
@@ -39,11 +62,22 @@ export const useSignInAccount = () => {
   });
 };
 
+export const useGuestSignIn = () => {
+  return useMutation({ mutationFn: guestSignIn });
+};
+
 export const useSignOutAccount = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: signOut,
+    // Nothing cached for this user may be shown to the next one who signs in.
+    onSuccess: () => queryClient.clear(),
   });
 };
+
+// ============================================================
+// USERS
+// ============================================================
 
 export const useGetCurrentUser = () => {
   return useQuery({
@@ -54,11 +88,46 @@ export const useGetCurrentUser = () => {
 
 export const useGetUserById = (userId?: string) => {
   return useQuery({
-    queryKey: [QUERY_KEYS.GET_POST_BY_ID, userId],
-    queryFn: () => getUserById(userId),
+    queryKey: [QUERY_KEYS.GET_USER_BY_ID, userId],
+    queryFn: () => getUserById(userId as string),
     enabled: !!userId,
   });
 };
+
+export const useFetchUsers = (limit?: number) => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.GET_USERS, limit],
+    queryFn: () => fetchUsers(limit),
+  });
+};
+
+export const useGetUserPosts = (userId: string) => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.GET_USER_POSTS, userId],
+    queryFn: () => fetchUserPosts(userId),
+    enabled: !!userId,
+  });
+};
+
+export const useGetSavedPosts = () => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.GET_SAVED_POSTS],
+    queryFn: getSavedPosts,
+  });
+};
+
+export const useUpdateUser = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (user: IUpdateUser) => updateUser(user),
+    // The author's name and photo appear on every post card.
+    onSuccess: () => invalidatePosts(queryClient),
+  });
+};
+
+// ============================================================
+// POSTS
+// ============================================================
 
 export const useGetRecentPosts = () => {
   return useQuery({
@@ -70,128 +139,19 @@ export const useGetRecentPosts = () => {
 export const useGetPostById = (postId?: string) => {
   return useQuery({
     queryKey: [QUERY_KEYS.GET_POST_BY_ID, postId],
-    queryFn: () => getPostById(postId),
+    queryFn: () => getPostById(postId as string),
     enabled: !!postId,
-  });
-};
-
-export const useCreatePost = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createPost,
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_RECENT_POSTS],
-      });
-    },
-  });
-};
-
-export const useLikePost = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      postId,
-      likesArr,
-    }: {
-      postId: string;
-      likesArr: string[];
-    }) => likePost(postId, likesArr),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_RECENT_POSTS],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_POST_BY_ID],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_INFINITE_POST],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.SEARCH_POSTS],
-      });
-    },
-  });
-};
-
-export const useSavePost = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ postId, userId }: { postId: string; userId: string }) =>
-      savePost(postId, userId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_CURRENT_USER],
-      });
-    },
-  });
-};
-
-export const useUnSavePost = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ savePostId }: { savePostId: string }) =>
-      UnSavePost(savePostId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_CURRENT_USER],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_RECENT_POSTS],
-      });
-    },
-  });
-};
-
-export const useEditPost = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (post: IUpdatePost) => editPost(post),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_POST_BY_ID, data?.$id],
-      });
-    },
-  });
-};
-
-export const useDeletePost = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      postId,
-      imageId,
-      savePostId,
-    }: {
-      postId?: string;
-      imageId?: string;
-      savePostId: string;
-    }) => deletePost(postId, imageId, savePostId),
-    onSuccess: (data) => {
-      console.log(data);
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_RECENT_POSTS],
-      });
-    },
   });
 };
 
 export const useGetPosts = () => {
   return useInfiniteQuery({
     queryKey: [QUERY_KEYS.GET_INFINITE_POST],
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    queryFn: getInfinitePost as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    getNextPageParam: (lastPage: any) => {
-      // If there's no data, there are no more pages.
-      if (lastPage && lastPage.documents.length === 0) {
-        return null;
-      }
-      // Use the $id of the last document as the cursor.
-      const lastId = lastPage?.documents[lastPage.documents.length - 1].$id;
-      return lastId;
-    },
-    initialPageParam: undefined,
+    queryFn: ({ pageParam }) => getInfinitePost({ pageParam }),
+    initialPageParam: undefined as string | undefined,
+    // The id of the last post is the cursor; an empty page means the feed has ended.
+    getNextPageParam: (lastPage: Models.DocumentList) =>
+      lastPage.documents[lastPage.documents.length - 1]?.$id,
   });
 };
 
@@ -203,32 +163,56 @@ export const useSearchPosts = (searchTerm: string) => {
   });
 };
 
-export const useUpdateUser = () => {
+export const useCreatePost = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (user: IUpdateUser) => updateUser(user),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_CURRENT_USER],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.GET_USER_BY_ID, data?.$id],
-      });
+    mutationFn: (post: INewPost) => createPost(post),
+    onSuccess: () => invalidatePosts(queryClient),
+  });
+};
+
+export const useEditPost = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (post: IUpdatePost) => editPost(post),
+    onSuccess: () => invalidatePosts(queryClient),
+  });
+};
+
+export const useDeletePost = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (postId: string) => deletePost(postId),
+    onSuccess: () => invalidatePosts(queryClient),
+  });
+};
+
+export const useLikePost = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ postId, like }: { postId: string; like: boolean }) => likePost(postId, like),
+    onSuccess: () => invalidatePosts(queryClient),
+  });
+};
+
+export const useSavePost = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (postId: string) => savePost(postId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_CURRENT_USER] });
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_SAVED_POSTS] });
     },
   });
 };
 
-export const useFetchUsers = (limit?: number) => {
-  return useQuery({
-    queryKey: [QUERY_KEYS.GET_USERS],
-    queryFn: () => fetchUsers(limit),
-  });
-};
-
-export const useGetUserPosts = (userId: string) => {
-  return useQuery({
-    queryKey: [QUERY_KEYS.GET_USER_POSTS, userId],
-    queryFn: () => fetchUserPosts(userId),
-    enabled: !!userId,
+export const useUnSavePost = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (postId: string) => unSavePost(postId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_CURRENT_USER] });
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.GET_SAVED_POSTS] });
+    },
   });
 };

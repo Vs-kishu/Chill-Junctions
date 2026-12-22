@@ -1,4 +1,4 @@
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import GridPosts from '../childComponents/GridPosts';
 import Loader from '../childComponents/Loader';
 type userPostProps = {

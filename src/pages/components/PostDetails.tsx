@@ -1,12 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { useUserContext } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/use-toast';
+import { errorMessage } from '@/lib/api';
 import {
   useDeletePost,
-  useGetCurrentUser,
   useGetPostById,
 } from '@/lib/react-query/queriesAndMutations';
 import { multiFormatDateString } from '@/lib/utils';
-import { Models } from 'appwrite';
 import { FcEditImage } from 'react-icons/fc';
 import { IoMdArrowRoundBack } from 'react-icons/io';
 import { MdDelete } from 'react-icons/md';
@@ -19,24 +19,31 @@ const PostDetails = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user } = useUserContext();
-  const { data: userData } = useGetCurrentUser();
+  const { toast } = useToast();
 
-  const { data: post, isLoading } = useGetPostById(id);
-  const { mutateAsync: deletePost } = useDeletePost();
+  const { data: post, isLoading, isError } = useGetPostById(id);
+  const { mutateAsync: deletePost, isPending: isDeleting } = useDeletePost();
 
-  const savedPost = userData?.save.find(
-    (savepost: Models.Document) => savepost.post.$id === post?.$id
-  );
-
-  if (!post || !userData) return <Loader w={50} h={50} />;
+  if (isError) {
+    return (
+      <div className="post_details-container">
+        <h3 className="h3-bold text-red">Post not found</h3>
+      </div>
+    );
+  }
+  if (!post) return <Loader w={50} h={50} />;
 
   const handleDeletePost = async () => {
-    await deletePost({
-      postId: id,
-      imageId: post?.imageId,
-      savePostId: savedPost?.$id,
-    });
-    navigate(-1);
+    try {
+      await deletePost(post.$id);
+      navigate(-1);
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Delete failed',
+        description: errorMessage(error),
+      });
+    }
   };
   return (
     <div className="post_details-container">
@@ -98,14 +105,14 @@ const PostDetails = () => {
 
                 <Button
                   variant="ghost"
-                  className={`ost_details-delete_btn ${
+                  onClick={handleDeletePost}
+                  disabled={isDeleting}
+                  aria-label="Delete post"
+                  className={`post_details-delete_btn ${
                     user.id !== post?.user.$id && 'hidden'
                   }`}
                 >
-                  <MdDelete
-                    onClick={handleDeletePost}
-                    className="text-2xl hover:scale-110 hover:text-light-1"
-                  />
+                  <MdDelete className="text-2xl hover:scale-110 hover:text-light-1" />
                 </Button>
               </div>
             </div>

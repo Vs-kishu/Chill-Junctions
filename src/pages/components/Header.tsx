@@ -7,12 +7,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import Loader from '../childComponents/Loader';
 
 const Header = () => {
-  const { user } = useUserContext();
+  const { user, clearAuthUser } = useUserContext();
   const navigate = useNavigate();
   const { mutate: signOutAccount, isSuccess, isPending } = useSignOutAccount();
 
   useEffect(() => {
     if (isSuccess) {
+      clearAuthUser();
       navigate('/sign-in');
     }
   }, [isSuccess]);
@@ -35,7 +36,7 @@ const Header = () => {
         ) : (
           <BiLogOutCircle
             className="text-3xl cursor-pointer"
-            onClick={signOutAccount}
+            onClick={() => signOutAccount()}
           />
         )}
       </div>

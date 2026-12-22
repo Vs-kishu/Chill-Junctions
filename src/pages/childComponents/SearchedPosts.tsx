@@ -1,4 +1,4 @@
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import GridPosts from './GridPosts';
 import Loader from './Loader';
 

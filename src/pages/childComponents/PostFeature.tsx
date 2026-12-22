@@ -4,7 +4,7 @@ import {
   useSavePost,
   useUnSavePost,
 } from '@/lib/react-query/queriesAndMutations';
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import { FcBookmark, FcLike, FcLikePlaceholder } from 'react-icons/fc';
 import { FiBookmark } from 'react-icons/fi';
 import Loader from './Loader';
@@ -18,9 +18,9 @@ type PostFeaturesProps = {
 const PostFeature = ({ post, userId }: PostFeaturesProps) => {
   const { mutate: LikePost, isPending: isliking } = useLikePost();
   const { data: userData, isPending: isUserDataLoading } = useGetCurrentUser();
-  const { mutateAsync: savePost, isPending: isSaving } = useSavePost();
+  const { mutate: savePost, isPending: isSaving } = useSavePost();
 
-  const { mutateAsync: unSavePost, isPending: isDeleting } = useUnSavePost();
+  const { mutate: unSavePost, isPending: isDeleting } = useUnSavePost();
 
   const hashLiked = post.likes.find(
     (user: Models.Document) => user.$id === userId
@@ -29,22 +29,14 @@ const PostFeature = ({ post, userId }: PostFeaturesProps) => {
   const hasSaved = userData?.save.find(
     (savepost: Models.Document) => savepost.post.$id === post.$id
   );
-  const handlePostLike = async (postId: string) => {
-    if (hashLiked) {
-      const updatedLikes = post.likes.filter(
-        (user: Models.Document) => user.$id !== userId
-      );
-      LikePost({ postId, likesArr: updatedLikes });
-    } else {
-      const updatedLikes = [...post.likes, userId];
-      LikePost({ postId, likesArr: updatedLikes });
-    }
+  const handlePostLike = (postId: string) => {
+    LikePost({ postId, like: !hashLiked });
   };
-  const handleSaveAndUnsavedPost = async (postId: string) => {
+  const handleSaveAndUnsavedPost = (postId: string) => {
     if (hasSaved) {
-      await unSavePost({ savePostId: hasSaved.$id });
+      unSavePost(postId);
     } else {
-      await savePost({ postId, userId });
+      savePost(postId);
     }
   };
 
@@ -73,7 +65,9 @@ const PostFeature = ({ post, userId }: PostFeaturesProps) => {
             {post.user.$id !== userData?.$id && (
               <>
                 {hasSaved ? (
-                  <FcBookmark onClick={handleSaveAndUnsavedPost} />
+                  <FcBookmark
+                    onClick={() => handleSaveAndUnsavedPost(post.$id)}
+                  />
                 ) : (
                   <FiBookmark
                     onClick={() => handleSaveAndUnsavedPost(post.$id)}

@@ -1,5 +1,5 @@
 import { useUserContext } from '@/context/AuthContext';
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import { Link } from 'react-router-dom';
 import Loader from './Loader';
 import PostFeature from './PostFeature';

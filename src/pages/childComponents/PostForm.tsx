@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -17,7 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import { useUserContext } from '@/context/AuthContext';
+import { errorMessage } from '@/lib/api';
 import {
   useCreatePost,
   useEditPost,
@@ -34,7 +34,6 @@ type PostFormProps = {
 const PostForm = ({ post, action }: PostFormProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useUserContext();
   const { mutateAsync: createPost, isPending: isCreating } = useCreatePost();
   const { mutateAsync: updatePost, isPending: isUpdating } = useEditPost();
 
@@ -59,25 +58,26 @@ const PostForm = ({ post, action }: PostFormProps) => {
   }, [form.formState.isDirty]);
 
   const handleSubmit = async (value: z.infer<typeof PostValidation>) => {
-    if (post && action === 'Update') {
-      const updatedPost = await updatePost({
-        ...value,
-        postId: post.$id,
-        imageId: post.imageId,
-        imageUrl: post.imageUrl,
-      });
-      if (!updatedPost) {
-        return toast({ title: 'please try again' });
+    if (action === 'Create' && value.file.length === 0) {
+      form.setError('file', { message: 'Please add a photo.' });
+      return;
+    }
+
+    try {
+      if (post && action === 'Update') {
+        await updatePost({ ...value, postId: post.$id });
+        return navigate(`/posts/${post.$id}`);
       }
-      return navigate(`/posts/${post.$id}`);
-    }
-    const newPost = await createPost({ ...value, userId: user.id });
-    if (!newPost) {
+      await createPost(value);
+      navigate('/');
+    } catch (error) {
+      // Stay on the form so nothing typed is lost.
       toast({
-        title: `${action} post failed. Please try again.`,
+        variant: 'destructive',
+        title: `${action} post failed`,
+        description: errorMessage(error),
       });
     }
-    navigate('/');
   };
 
   return (

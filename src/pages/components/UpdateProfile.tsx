@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useUserContext } from '@/context/AuthContext';
+import { errorMessage } from '@/lib/api';
 import {
   useGetUserById,
   useUpdateUser,
@@ -55,28 +56,27 @@ const UpdateProfile = () => {
 
   // Handler
   const handleUpdate = async (value: z.infer<typeof ProfileValidation>) => {
-    const updatedUser = await updateUser({
-      userId: currentUser.$id,
-      name: value.name,
-      bio: value.bio,
-      file: value.file,
-      imageUrl: currentUser.imageUrl,
-      imageId: currentUser.imageId,
-    });
-
-    if (!updatedUser) {
+    try {
+      const updatedUser = await updateUser({
+        userId: currentUser.$id,
+        name: value.name,
+        bio: value.bio,
+        file: value.file,
+      });
+      setUser({
+        ...user,
+        name: updatedUser.name,
+        bio: updatedUser.bio,
+        imageUrl: updatedUser.imageUrl,
+      });
+      navigate(`/profile/${id}`);
+    } catch (error) {
       toast({
-        title: `Update user failed. Please try again.`,
+        variant: 'destructive',
+        title: 'Update profile failed',
+        description: errorMessage(error),
       });
     }
-
-    setUser({
-      ...user,
-      name: updatedUser?.name,
-      bio: updatedUser?.bio,
-      imageUrl: updatedUser?.imageUrl,
-    });
-    return navigate(`/profile/${id}`);
   };
   return (
     <div className="flex flex-1">

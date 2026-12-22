@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useUserContext } from '@/context/AuthContext';
-import { Models } from 'appwrite';
+import { Models } from '@/types';
 import { Link } from 'react-router-dom';
 
 type UserCardProps = {
