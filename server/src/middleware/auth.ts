@@ -1,7 +1,7 @@
 import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { env } from '../env';
-import { HttpError } from '../errors';
+import { env } from '../env.js';
+import { HttpError } from '../errors.js';
 
 const COOKIE = 'cj_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7;

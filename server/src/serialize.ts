@@ -1,5 +1,5 @@
 import type { Prisma, User } from '@prisma/client';
-import { env } from './env';
+import { env } from './env.js';
 
 /**
  * The frontend was written against Appwrite documents ($id, $createdAt,

@@ -1,5 +1,5 @@
-import { createApp } from './app';
-import { env } from './env';
+import { createApp } from './app.js';
+import { env } from './env.js';
 
 createApp().listen(env.port, () => {
   console.log(`API listening on http://localhost:${env.port}/api`);

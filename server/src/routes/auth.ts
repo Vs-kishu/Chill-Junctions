@@ -4,11 +4,11 @@ import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { prisma } from '../db';
-import { env } from '../env';
-import { HttpError } from '../errors';
-import { currentUserId, endSession, requireAuth, startSession } from '../middleware/auth';
-import { postDoc, postInclude, userDoc } from '../serialize';
+import { prisma } from '../db.js';
+import { env } from '../env.js';
+import { HttpError } from '../errors.js';
+import { currentUserId, endSession, requireAuth, startSession } from '../middleware/auth.js';
+import { postDoc, postInclude, userDoc } from '../serialize.js';
 
 const BCRYPT_ROUNDS = env.isTest ? 4 : 12;
 const GUEST_EMAIL = 'guest@chilljunction.local';

@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
-import { prisma } from '../db';
-import { HttpError, idParam } from '../errors';
-import { currentUserId } from '../middleware/auth';
-import { listDoc, postDoc, postInclude } from '../serialize';
-import { imageUrlFor, removeImage, withImage } from '../storage';
+import { prisma } from '../db.js';
+import { HttpError, idParam } from '../errors.js';
+import { currentUserId } from '../middleware/auth.js';
+import { listDoc, postDoc, postInclude } from '../serialize.js';
+import { imageUrlFor, removeImage, withImage } from '../storage.js';
 
 const RECENT_LIMIT = 20;
 const FEED_PAGE_SIZE = 5;

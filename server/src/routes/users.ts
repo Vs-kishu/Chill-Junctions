@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { prisma } from '../db';
-import { HttpError, idParam } from '../errors';
-import { currentUserId } from '../middleware/auth';
-import { listDoc, postDoc, postInclude, userDoc } from '../serialize';
-import { imageUrlFor, removeImage, withImage } from '../storage';
+import { prisma } from '../db.js';
+import { HttpError, idParam } from '../errors.js';
+import { currentUserId } from '../middleware/auth.js';
+import { listDoc, postDoc, postInclude, userDoc } from '../serialize.js';
+import { imageUrlFor, removeImage, withImage } from '../storage.js';
 
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(100).default(100) });
 

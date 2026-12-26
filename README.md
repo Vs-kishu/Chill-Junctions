@@ -53,10 +53,46 @@ The tests start their own throwaway Postgres, so nothing needs to be running.
 
 ## Deploying
 
-- The API needs `DATABASE_URL`, `JWT_SECRET`, `CLIENT_ORIGIN` and `NODE_ENV=production`. See `server/.env.example` for the rest.
-- If the API is on a different host than the frontend, set `VITE_API_URL` for the frontend build, and `PUBLIC_URL` and `COOKIE_SAMESITE=none` on the API.
-- Uploaded images are stored on the API server's disk (`UPLOAD_DIR`). On a host without a persistent disk, replace `server/src/storage.ts` with an object-storage implementation first.
+### Live database
 
+Development and tests keep using the local Postgres; only the deployed API talks to the live one. Any hosted Postgres works (Neon, Supabase, Railway, RDS, ...).
+
+1. Create the database and copy two connection strings from its dashboard: the **pooled** one and the **direct** one. Both should end in `sslmode=require`; add `&pgbouncer=true` to the pooled one.
+2. On the API host, set `DATABASE_URL` to the pooled URL and `DIRECT_URL` to the direct one.
+3. Create the tables, either as the host's release/pre-deploy command (`npm run migrate`), or once from your machine:
+
+   ```bash
+   cd server
+   cp .env.example .env.production   # fill in DATABASE_URL and DIRECT_URL; git ignores this file
+   npm run migrate -- .env.production
+   ```
+
+   Run it again after every new migration.
+
+### Images (Cloudinary)
+
+Without Cloudinary, images are saved to `UPLOAD_DIR` on the API's disk, which is fine for development but lost on most hosts when they restart.
+
+1. Sign up at cloudinary.com (free, no card).
+2. On the dashboard, copy the **API environment variable**: `cloudinary://<api_key>:<api_secret>@<cloud_name>`.
+3. Set it as `CLOUDINARY_URL` on the API host.
+
+Images are stored in the `chilljunction` folder and served with automatic format and quality (`f_auto,q_auto`).
+
+### Vercel (two projects from this repo)
+
+- **Backend project**: Root Directory `server`. `server/vercel.json` runs the API as one serverless function (`server/api/index.ts`).
+- **Frontend project**: Root Directory `./`. `vercel.json` builds the Vite app and forwards `/api/*` to the backend project, so the browser only ever talks to the frontend's domain: no CORS or cross-site cookie settings needed.
+
+Backend project, **Settings → Environment Variables**:
+- `DATABASE_URL`: the Neon **pooled** URL with `&pgbouncer=true&connection_limit=1`
+- `JWT_SECRET`: a long random string
+- `CLOUDINARY_URL`: required on Vercel, whose disk is read-only
+- `CLIENT_ORIGIN`: the frontend's address, e.g. `https://your-app.vercel.app`
+
+Then put the backend's address in the frontend's `vercel.json` (`chilljunction-api.vercel.app`) and redeploy the frontend. The frontend needs no environment variables.
+
+Migrations are not run by the build: run `npm run migrate -- .env.production` in `server/` whenever a new one is added. Functions run in Singapore (`sin1`), next to the Neon database. Vercel limits request bodies to 4.5 MB, so images are capped at 4 MB.
 
 # App demo Video
 

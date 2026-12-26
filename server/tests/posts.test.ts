@@ -55,6 +55,23 @@ describe('create post', () => {
     expect(res.status).toBe(400);
   });
 
+  it('rejects a file that claims to be a PNG but is not one', async () => {
+    const { agent } = await signedInUser();
+    const before = fs.readdirSync(env.uploadDir).length;
+    const res = await agent
+      .post('/api/posts')
+      .field('caption', 'A caption long enough')
+      .field('location', 'Delhi')
+      .attach('file', Buffer.from('<svg onload="alert(1)"/>'), {
+        filename: 'photo.png',
+        contentType: 'image/png',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Only PNG and JPG images are allowed');
+    expect(fs.readdirSync(env.uploadDir).length).toBe(before);
+  });
+
   it('rejects an invalid caption and does not leave the uploaded file behind', async () => {
     const { agent } = await signedInUser();
     const before = fs.readdirSync(env.uploadDir).length;

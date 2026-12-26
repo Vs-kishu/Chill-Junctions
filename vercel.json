@@ -2,12 +2,9 @@
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/index.html",
-      "destination": "/index.html"
+      "source": "/api/:path*",
+      "destination": "https://chilljunction-api.vercel.app/api/:path*"
     },
-    {
-      "source": "/(.*)",
-      "destination": "/"
-    }
+    { "source": "/(.*)", "destination": "/" }
   ]
 }

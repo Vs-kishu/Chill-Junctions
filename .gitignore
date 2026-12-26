@@ -24,7 +24,15 @@ dist-ssr
 *.sw?
 
 .env
+.env.*
+!.env.example
 
 # server
 server/uploads
 server/.pgdata
+
+# Vercel build output of the backend project
+server/public
+
+# Vercel CLI project links
+.vercel

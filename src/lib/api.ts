@@ -31,6 +31,9 @@ async function request<T = Models.Document>(path: string, init: RequestInit = {}
   }
   if (res.status === 204) return undefined as T;
 
+  // Vercel answers this itself, without JSON, before the request reaches the API.
+  if (res.status === 413) throw new ApiError(413, 'Image is too large (max 4 MB).');
+
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     throw new ApiError(res.status, data?.message ?? 'Something went wrong. Please try again.');

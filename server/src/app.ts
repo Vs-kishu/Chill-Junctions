@@ -2,13 +2,13 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { env } from './env';
-import { errorHandler, notFound } from './errors';
-import { requireAuth } from './middleware/auth';
-import { authRouter } from './routes/auth';
-import { avatarsRouter } from './routes/avatars';
-import { postsRouter } from './routes/posts';
-import { usersRouter } from './routes/users';
+import { env } from './env.js';
+import { errorHandler, notFound } from './errors.js';
+import { requireAuth } from './middleware/auth.js';
+import { authRouter } from './routes/auth.js';
+import { avatarsRouter } from './routes/avatars.js';
+import { postsRouter } from './routes/posts.js';
+import { usersRouter } from './routes/users.js';
 
 export function createApp() {
   const app = express();
