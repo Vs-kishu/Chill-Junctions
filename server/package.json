@@ -11,7 +11,8 @@
     "start": "tsx src/index.ts",
     "migrate": "tsx scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "logs": "node scripts/vercel-logs.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
