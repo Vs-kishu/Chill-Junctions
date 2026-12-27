@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
+import { argon2Verify } from 'hash-wasm';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../db.js';
@@ -59,11 +60,30 @@ authRouter.post('/signup', credentialLimiter, async (req, res) => {
   }
 });
 
+/**
+ * Accounts brought over from the old Appwrite app keep Appwrite's Argon2 hash
+ * (a PHC string, "$argon2id$v=19$...") until their first sign-in here.
+ */
+async function passwordMatches(password: string, hash: string) {
+  if (hash.startsWith('$argon2')) {
+    return argon2Verify({ password, hash }).catch(() => false);
+  }
+  return bcrypt.compare(password, hash);
+}
+
 authRouter.post('/signin', credentialLimiter, async (req, res) => {
   const body = signinBody.parse(req.body);
   const user = await prisma.user.findUnique({ where: { email: body.email } });
-  const ok = await bcrypt.compare(body.password, user?.passwordHash ?? dummyHash);
+  const ok = await passwordMatches(body.password, user?.passwordHash ?? dummyHash);
   if (!user || !ok) throw new HttpError(401, 'Incorrect email or password.');
+
+  // An old Argon2 hash is replaced by a bcrypt one now that the password is known.
+  if (!user.passwordHash.startsWith('$2')) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcrypt.hash(body.password, BCRYPT_ROUNDS) },
+    });
+  }
 
   startSession(res, user.id);
   res.json(userDoc(user, { withEmail: true }));

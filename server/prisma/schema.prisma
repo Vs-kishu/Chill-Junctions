@@ -17,6 +17,8 @@ model User {
   imageUrl     String?  @map("image_url")
   imageId      String?  @map("image_id")
   bio          String   @default("")
+  // The user's id in the old Appwrite app, for accounts brought over by scripts/import-appwrite.ts.
+  legacyId     String?  @unique @map("legacy_id")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -35,6 +37,8 @@ model Post {
   imageId   String   @map("image_id")
   location  String   @default("")
   tags      String[]
+  // The post's id in the old Appwrite app (scripts/import-appwrite.ts).
+  legacyId  String?  @unique @map("legacy_id")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 

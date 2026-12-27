@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { argon2id } from 'hash-wasm';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db';
@@ -128,5 +130,53 @@ describe('session', () => {
   it('protected routes need a session', async () => {
     expect((await request(app).get('/api/posts/recent')).status).toBe(401);
     expect((await request(app).get('/api/users')).status).toBe(401);
+  });
+});
+
+describe('accounts imported from Appwrite', () => {
+  // The format Appwrite stores passwords in: an Argon2id PHC string.
+  async function appwriteUser(password: string) {
+    const passwordHash = await argon2id({
+      password,
+      salt: randomBytes(16),
+      parallelism: 1,
+      iterations: 2,
+      memorySize: 1024,
+      hashLength: 32,
+      outputType: 'encoded',
+    });
+    return prisma.user.create({
+      data: { name: 'Old User', username: 'olduser', email: 'old@example.com', passwordHash, legacyId: 'aw123' },
+    });
+  }
+
+  it('signs in with the old password and upgrades the hash to bcrypt', async () => {
+    const user = await appwriteUser('oldpassword1');
+    expect(user.passwordHash.startsWith('$argon2id$')).toBe(true);
+
+    const res = await request(app)
+      .post('/api/auth/signin')
+      .send({ email: 'old@example.com', password: 'oldpassword1' });
+    expect(res.status).toBe(200);
+    expect(res.body.$id).toBe(user.id);
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(after.passwordHash.startsWith('$2')).toBe(true);
+
+    // And the same password keeps working against the new hash.
+    const again = await request(app)
+      .post('/api/auth/signin')
+      .send({ email: 'old@example.com', password: 'oldpassword1' });
+    expect(again.status).toBe(200);
+  });
+
+  it('refuses a wrong password and leaves the old hash alone', async () => {
+    const user = await appwriteUser('oldpassword1');
+    const res = await request(app)
+      .post('/api/auth/signin')
+      .send({ email: 'old@example.com', password: 'wrongpassword' });
+    expect(res.status).toBe(401);
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(after.passwordHash).toBe(user.passwordHash);
   });
 });

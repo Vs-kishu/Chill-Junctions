@@ -12,7 +12,8 @@
     "migrate": "tsx scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "logs": "node scripts/vercel-logs.mjs"
+    "logs": "node scripts/vercel-logs.mjs",
+    "import:appwrite": "tsx scripts/import-appwrite.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -23,6 +24,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
+    "hash-wasm": "^4.13.0",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
