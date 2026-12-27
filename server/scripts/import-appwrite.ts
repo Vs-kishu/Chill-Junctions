@@ -31,6 +31,10 @@ if (!prod.APPWRITE_API_KEY) throw new Error('Add APPWRITE_API_KEY to .env.produc
 
 // The app modules read process.env when they load, so it is set before importing them.
 Object.assign(process.env, prod);
+// A sleeping Neon database plus a slow connection can take longer than Prisma's 5 s default.
+if (!/[?&]connect_timeout=/.test(process.env.DATABASE_URL ?? '')) {
+  process.env.DATABASE_URL += (process.env.DATABASE_URL!.includes('?') ? '&' : '?') + 'connect_timeout=60&pool_timeout=60';
+}
 const { prisma } = await import('../src/db.js');
 const { v2: cloudinary } = await import('cloudinary');
 const { imageUrlFor } = await import('../src/storage.js');
@@ -51,9 +55,23 @@ const AW = {
 
 type Doc = Record<string, any> & { $id: string; $createdAt: string; $updatedAt: string };
 
+/** fetch that retries network failures (slow or flaky connections), not HTTP errors. */
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 6): Promise<Response> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      if (i >= attempts) throw error;
+      const wait = 2000 * i;
+      console.log(`  (network error, retrying in ${wait / 1000}s: ${(error as Error).cause ?? error})`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
 async function awFetch(path: string, query: object[] = []) {
   const qs = query.map((q) => 'queries[]=' + encodeURIComponent(JSON.stringify(q))).join('&');
-  const res = await fetch(`${AW.url}${path}${qs ? '?' + qs : ''}`, {
+  const res = await fetchWithRetry(`${AW.url}${path}${qs ? '?' + qs : ''}`, {
     headers: { 'X-Appwrite-Project': AW.project, 'X-Appwrite-Key': AW.key },
   });
   if (!res.ok) {
@@ -99,13 +117,12 @@ async function downloadFile(fileId: string) {
 
 console.log(`${COMMIT ? 'IMPORT' : 'DRY RUN (nothing is written)'} from Appwrite project ${AW.project} into ${new URL(prod.DATABASE_URL).host}\n`);
 
-const [accounts, profiles, posts, saves, files] = await Promise.all([
-  listAll('/users', 'users'),
-  listDocs(AW.users, []),
-  listDocs(AW.posts, ['user', 'likes']),
-  listDocs(AW.saves, ['user', 'post']),
-  listAll(`/storage/buckets/${AW.bucket}/files`, 'files'),
-]);
+// One at a time: kinder to a slow connection than five parallel requests.
+const accounts = await listAll('/users', 'users');
+const profiles = await listDocs(AW.users, []);
+const posts = await listDocs(AW.posts, ['user', 'likes']);
+const saves = await listDocs(AW.saves, ['user', 'post']);
+const files = await listAll(`/storage/buckets/${AW.bucket}/files`, 'files');
 const fileById = new Map(files.map((f) => [f.$id, f]));
 const accountById = new Map(accounts.map((a) => [a.$id, a]));
 
